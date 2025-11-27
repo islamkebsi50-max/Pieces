@@ -377,6 +377,93 @@
             100% { transform: rotate(360deg); }
         }
 
+        /* My Garage Banner */
+        .garage-banner {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            display: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .garage-banner::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .garage-banner.show {
+            display: block;
+        }
+
+        .garage-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .garage-message {
+            flex: 1;
+            text-align: left;
+        }
+
+        .garage-message p {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .garage-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .garage-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .garage-btn-change {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .garage-btn-change:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .garage-btn-clear {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .garage-btn-clear:hover {
+            background-color: #dc2626;
+        }
+
         /* Footer */
         footer {
             background-color: #f8f9fa;
@@ -424,6 +511,26 @@
             }
         }
 
+        @media (max-width: 768px) {
+            .garage-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .garage-message {
+                text-align: center;
+            }
+
+            .garage-message p {
+                font-size: 16px;
+            }
+
+            .garage-actions {
+                justify-content: center;
+                width: 100%;
+            }
+        }
+
         @media (max-width: 480px) {
             nav ul {
                 padding: 12px 0;
@@ -448,6 +555,19 @@
             .section-header h2 {
                 font-size: 24px;
             }
+
+            .garage-banner {
+                padding: 15px;
+            }
+
+            .garage-message p {
+                font-size: 14px;
+            }
+
+            .garage-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
         }
     </style>
 </head>
@@ -460,6 +580,19 @@
             <li><a href="#">Admin</a></li>
         </ul>
     </nav>
+
+    <!-- My Garage Banner -->
+    <div class="garage-banner" id="garageBanner">
+        <div class="garage-content">
+            <div class="garage-message">
+                <p id="garageMessage">👋 Welcome back! Shop parts for your <strong id="garageVehicle"></strong></p>
+            </div>
+            <div class="garage-actions">
+                <button type="button" class="garage-btn garage-btn-change" id="changeBtn">Change Vehicle</button>
+                <button type="button" class="garage-btn garage-btn-clear" id="clearBtn">Clear Garage</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Hero Section -->
     <section class="hero">
@@ -532,6 +665,7 @@
             loadVehicles();
             loadFeaturedParts();
             setupEventListeners();
+            initializeGarage();
         });
 
         // Setup Event Listeners
@@ -541,12 +675,76 @@
             const yearSelect = document.getElementById('yearSelect');
             const searchBtn = document.getElementById('searchBtn');
             const resetBtn = document.getElementById('resetBtn');
+            const changeBtn = document.getElementById('changeBtn');
+            const clearBtn = document.getElementById('clearBtn');
 
             makeSelect.addEventListener('change', handleMakeChange);
             modelSelect.addEventListener('change', handleModelChange);
             yearSelect.addEventListener('change', handleYearChange);
             searchBtn.addEventListener('click', handleSearch);
             resetBtn.addEventListener('click', handleReset);
+            changeBtn.addEventListener('click', handleChangeVehicle);
+            clearBtn.addEventListener('click', handleClearGarage);
+        }
+
+        // Initialize My Garage feature
+        function initializeGarage() {
+            const savedVehicle = localStorage.getItem('savedVehicle');
+            if (savedVehicle) {
+                const vehicle = JSON.parse(savedVehicle);
+                showGarageBanner(vehicle);
+                preloadVehicleForm(vehicle);
+            }
+        }
+
+        // Show garage banner
+        function showGarageBanner(vehicle) {
+            const banner = document.getElementById('garageBanner');
+            const vehicleText = document.getElementById('garageVehicle');
+            vehicleText.textContent = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+            banner.classList.add('show');
+        }
+
+        // Preload vehicle in form
+        function preloadVehicleForm(vehicle) {
+            const makeSelect = document.getElementById('makeSelect');
+            const modelSelect = document.getElementById('modelSelect');
+            const yearSelect = document.getElementById('yearSelect');
+
+            makeSelect.value = vehicle.make;
+            handleMakeChange({ target: makeSelect });
+
+            setTimeout(() => {
+                modelSelect.value = vehicle.model;
+                handleModelChange({ target: modelSelect });
+
+                setTimeout(() => {
+                    yearSelect.value = vehicle.year;
+                    handleYearChange({ target: yearSelect });
+                }, 100);
+            }, 100);
+        }
+
+        // Handle Change Vehicle button
+        function handleChangeVehicle() {
+            localStorage.removeItem('savedVehicle');
+            document.getElementById('garageBanner').classList.remove('show');
+            handleReset();
+        }
+
+        // Handle Clear Garage button
+        function handleClearGarage() {
+            if (confirm('Are you sure you want to clear your saved vehicle?')) {
+                localStorage.removeItem('savedVehicle');
+                document.getElementById('garageBanner').classList.remove('show');
+                handleReset();
+            }
+        }
+
+        // Save vehicle to garage
+        function saveVehicleToGarage(vehicle) {
+            localStorage.setItem('savedVehicle', JSON.stringify(vehicle));
+            showGarageBanner(vehicle);
         }
 
         // Load all vehicles from API
@@ -657,6 +855,14 @@
             );
 
             if (vehicle) {
+                // Save vehicle to garage
+                saveVehicleToGarage({
+                    id: vehicle.id,
+                    make: selectedMake,
+                    model: selectedModel,
+                    year: selectedYear
+                });
+
                 // Redirect to results page with query parameters
                 const params = new URLSearchParams({
                     vehicleId: vehicle.id,
