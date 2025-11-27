@@ -295,5 +295,31 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/brands", (req, res) => {
+    try {
+      const brands = storage.getBrands();
+      res.json(brands);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch brands" });
+    }
+  });
+
+  app.patch("/api/brands/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { logo_url } = req.body;
+      if (!logo_url) {
+        return res.status(400).json({ error: "logo_url is required" });
+      }
+      const brand = storage.updateBrand(id, logo_url);
+      if (!brand) {
+        return res.status(404).json({ error: "Brand not found" });
+      }
+      res.json(brand);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update brand" });
+    }
+  });
+
   return httpServer;
 }

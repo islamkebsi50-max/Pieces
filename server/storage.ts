@@ -12,6 +12,12 @@ import type {
 
 initializeDatabase();
 
+export interface Brand {
+  id: number;
+  name: string;
+  logo_url: string | null;
+}
+
 export interface IStorage {
   getParts(options?: { category?: string; limit?: number }): Part[];
   getPart(id: number): Part | undefined;
@@ -39,6 +45,10 @@ export interface IStorage {
   getOrder(id: number): (Order & { items: (OrderItem & { part: Part })[] }) | undefined;
   getOrders(): Order[];
   updateOrderStatus(id: number, status: string): Order | undefined;
+
+  getBrands(): Brand[];
+  getBrand(id: number): Brand | undefined;
+  updateBrand(id: number, logo_url: string): Brand | undefined;
 }
 
 class SQLiteStorage implements IStorage {
@@ -266,6 +276,22 @@ class SQLiteStorage implements IStorage {
     
     db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, id);
     return db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Order | undefined;
+  }
+
+  getBrands(): Brand[] {
+    return db.prepare("SELECT * FROM brands ORDER BY name").all() as Brand[];
+  }
+
+  getBrand(id: number): Brand | undefined {
+    return db.prepare("SELECT * FROM brands WHERE id = ?").get(id) as Brand | undefined;
+  }
+
+  updateBrand(id: number, logo_url: string): Brand | undefined {
+    const brand = this.getBrand(id);
+    if (!brand) return undefined;
+    
+    db.prepare("UPDATE brands SET logo_url = ? WHERE id = ?").run(logo_url, id);
+    return this.getBrand(id);
   }
 }
 

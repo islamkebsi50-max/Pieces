@@ -307,6 +307,7 @@
         <div class="tabs">
             <button class="tab-btn active" onclick="switchTab('orders')">Orders Management</button>
             <button class="tab-btn" onclick="switchTab('parts')">Add New Parts</button>
+            <button class="tab-btn" onclick="switchTab('brands')">Manage Brands</button>
         </div>
 
         <!-- Orders Tab -->
@@ -362,6 +363,13 @@
                 <button type="submit" class="submit-btn">Add Part</button>
             </form>
         </div>
+
+        <!-- Brands Tab -->
+        <div class="tab-content" id="brands">
+            <h2 style="margin-bottom: 20px;">Manage Car Brands</h2>
+            <div id="brandsMessage" class="message"></div>
+            <div id="brandsContainer" class="loading">Loading brands...</div>
+        </div>
     </div>
 
     <script>
@@ -380,9 +388,11 @@
             document.getElementById(tabName).classList.add('active');
             event.target.classList.add('active');
 
-            // Load orders if switching to orders tab
+            // Load data based on tab
             if (tabName === 'orders') {
                 loadOrders();
+            } else if (tabName === 'brands') {
+                loadBrands();
             }
         }
 
@@ -502,6 +512,75 @@
             setTimeout(() => {
                 messageEl.className = 'message';
             }, 5000);
+        }
+
+        async function loadBrands() {
+            const container = document.getElementById('brandsContainer');
+            container.innerHTML = '<div class="loading">Loading brands...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/brands`);
+                if (!response.ok) throw new Error('Failed to fetch brands');
+                const brands = await response.json();
+
+                let html = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Brand ID</th>
+                                <th>Brand Name</th>
+                                <th>Logo URL</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                brands.forEach(brand => {
+                    html += `
+                        <tr>
+                            <td>#${brand.id}</td>
+                            <td>${brand.name}</td>
+                            <td>
+                                <input type="text" value="${brand.logo_url || ''}" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" id="logo-${brand.id}">
+                            </td>
+                            <td>
+                                <button class="update-btn" onclick="updateBrandLogo(${brand.id})">Update</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading brands:', error);
+                container.innerHTML = '<p style="color: #dc2626; text-align: center; padding: 40px;">Failed to load brands</p>';
+            }
+        }
+
+        async function updateBrandLogo(brandId) {
+            const logoUrl = document.getElementById(`logo-${brandId}`).value;
+            
+            if (!logoUrl) {
+                showMessage('brandsMessage', 'Please enter a logo URL', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/brands/${brandId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ logo_url: logoUrl })
+                });
+
+                if (!response.ok) throw new Error('Failed to update brand');
+
+                showMessage('brandsMessage', `Brand logo updated successfully!`, 'success');
+            } catch (error) {
+                console.error('Error updating brand:', error);
+                showMessage('brandsMessage', 'Failed to update brand logo', 'error');
+            }
         }
 
         // Load orders on page load

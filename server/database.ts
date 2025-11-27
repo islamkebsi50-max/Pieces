@@ -6,6 +6,12 @@ export const db = new Database(dbPath);
 
 export function initializeDatabase() {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS brands (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      logo_url TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS vehicles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       make TEXT NOT NULL,
@@ -65,6 +71,34 @@ export function initializeDatabase() {
   `);
 
   seedInitialData();
+  seedBrands();
+}
+
+function seedBrands() {
+  const brandCount = db.prepare("SELECT COUNT(*) as count FROM brands").get() as { count: number };
+  
+  if (brandCount.count === 0) {
+    const insertBrand = db.prepare(`
+      INSERT INTO brands (name, logo_url) VALUES (?, ?)
+    `);
+
+    const brands = [
+      ["Toyota", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Toyota_logo_%28red%29.svg/220px-Toyota_logo_%28red%29.svg.png"],
+      ["Honda", "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Honda_Logo.svg/220px-Honda_Logo.svg.png"],
+      ["Ford", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Ford_logo.svg/220px-Ford_logo.svg.png"],
+      ["Chevrolet", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Chevrolet_bowtie_logo.svg/220px-Chevrolet_bowtie_logo.svg.png"],
+      ["BMW", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/BMW.svg/220px-BMW.svg.png"],
+      ["Mercedes-Benz", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Benz-Logo.svg/220px-Mercedes-Benz-Logo.svg.png"],
+    ];
+
+    for (const [name, url] of brands) {
+      try {
+        insertBrand.run(name, url);
+      } catch (e) {
+        // Brand already exists
+      }
+    }
+  }
 }
 
 function seedInitialData() {
