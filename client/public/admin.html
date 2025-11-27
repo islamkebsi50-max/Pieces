@@ -354,9 +354,15 @@
                         <label for="partOEM">OEM Number</label>
                         <input type="text" id="partOEM" name="oem_number">
                     </div>
-                    <div class="form-group">
-                        <label for="partImage">Product Image *</label>
-                        <input type="file" id="partImage" name="image" accept="image/*">
+                </div>
+
+                <div class="form-group">
+                    <label for="imageFile">Product Image *</label>
+                    <input type="file" id="imageFile" accept="image/*">
+                    <input type="hidden" id="image_url" name="image_url" value="">
+                    <div id="uploadStatus" style="margin-top: 8px; font-size: 13px; color: #666;"></div>
+                    <div id="previewContainer" style="margin-top: 12px; display: none;">
+                        <img id="imagePreview" style="max-width: 150px; max-height: 150px; border-radius: 6px; border: 1px solid #ddd;">
                     </div>
                 </div>
 
@@ -477,18 +483,26 @@
         async function handleAddPart(event) {
             event.preventDefault();
 
-            const formData = new FormData(document.getElementById('partForm'));
+            const imageUrl = document.getElementById('image_url').value;
             
             // Validate that required fields are present
-            if (!formData.get('name') || !formData.get('category') || !formData.get('price') || !formData.get('stock') || !formData.get('description')) {
-                showMessage('partsMessage', 'Please fill in all required fields', 'error');
+            if (!document.getElementById('partName').value || !document.getElementById('partCategory').value || 
+                !document.getElementById('partPrice').value || !document.getElementById('partStock').value || 
+                !document.getElementById('partDescription').value || !imageUrl) {
+                showMessage('partsMessage', 'Please fill in all required fields including an image', 'error');
                 return;
             }
 
             try {
+                const partData = new FormData(document.getElementById('partForm'));
+                // Remove the file input from FormData if present, just use the image_url
+                if (partData.has('imageFile')) {
+                    partData.delete('imageFile');
+                }
+
                 const response = await fetch(`${API_BASE_URL}/api/parts`, {
                     method: 'POST',
-                    body: formData
+                    body: partData
                 });
 
                 if (!response.ok) {
@@ -499,11 +513,68 @@
                 const part = await response.json();
                 showMessage('partsMessage', `Part "${part.name}" added successfully!`, 'success');
                 document.getElementById('partForm').reset();
+                document.getElementById('image_url').value = '';
+                document.getElementById('previewContainer').style.display = 'none';
+                document.getElementById('uploadStatus').textContent = '';
             } catch (error) {
                 console.error('Error adding part:', error);
                 showMessage('partsMessage', error.message || 'Failed to add part', 'error');
             }
         }
+
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const uploadStatus = document.getElementById('uploadStatus');
+            uploadStatus.textContent = 'Uploading... ⏳';
+            uploadStatus.style.color = '#666';
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const response = await fetch(`${API_BASE_URL}/api/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Upload failed');
+                }
+
+                const data = await response.json();
+                const imageUrl = data.url;
+
+                // Store URL in hidden field
+                document.getElementById('image_url').value = imageUrl;
+
+                // Show preview
+                const preview = document.getElementById('imagePreview');
+                preview.src = imageUrl;
+                document.getElementById('previewContainer').style.display = 'block';
+
+                // Show success message
+                uploadStatus.textContent = '✓ Image uploaded successfully';
+                uploadStatus.style.color = '#10b981';
+                setTimeout(() => {
+                    uploadStatus.textContent = '';
+                }, 3000);
+            } catch (error) {
+                console.error('Upload error:', error);
+                uploadStatus.textContent = `❌ Upload failed: ${error.message}`;
+                uploadStatus.style.color = '#dc2626';
+            }
+        }
+
+        // Initialize image upload listener
+        document.addEventListener('DOMContentLoaded', () => {
+            const imageFileInput = document.getElementById('imageFile');
+            if (imageFileInput) {
+                imageFileInput.addEventListener('change', handleImageUpload);
+            }
+        });
 
         function showMessage(elementId, message, type) {
             const messageEl = document.getElementById(elementId);
