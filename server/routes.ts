@@ -394,5 +394,75 @@ export async function registerRoutes(
     }
   });
 
+  // Seed Full Database to Firestore
+  app.post("/api/seed-full-db", async (req, res) => {
+    try {
+      // Empty carDatabase object - user will provide this data
+      const carDatabase: Record<string, string[]> = {};
+
+      // Check if carDatabase is empty
+      const makes = Object.keys(carDatabase);
+      if (makes.length === 0) {
+        return res.status(400).json({
+          error: "carDatabase is empty",
+          message: "Please provide car data with Makes and Models",
+        });
+      }
+
+      const vehiclesCollection = collection(db, "vehicles");
+      let totalSeeded = 0;
+      const seedResults: { make: string; model: string; yearsAdded: number }[] = [];
+
+      // Loop through each Make in carDatabase
+      for (const make of makes) {
+        const models = carDatabase[make];
+
+        // Loop through each Model for this Make
+        for (const model of models) {
+          // Generate years from 2000 to 2025
+          const years = [];
+          for (let year = 2000; year <= 2025; year++) {
+            years.push(year);
+          }
+
+          // Batch write all years for this model to Firestore
+          for (const year of years) {
+            try {
+              await addDoc(vehiclesCollection, {
+                make,
+                model,
+                year,
+                created_at: serverTimestamp(),
+              });
+              totalSeeded++;
+            } catch (error: any) {
+              console.error(`Failed to add vehicle ${make} ${model} ${year}:`, error);
+            }
+          }
+
+          seedResults.push({
+            make,
+            model,
+            yearsAdded: years.length,
+          });
+        }
+      }
+
+      res.json({
+        success: true,
+        message: "Firestore seeding completed",
+        totalVehiclesSeeded: totalSeeded,
+        details: seedResults,
+      });
+    } catch (error: any) {
+      console.error("Seed full database error:", error);
+      res.status(500).json({
+        success: false,
+        error: "Failed to seed Firestore database",
+        details: error.message,
+      });
+    }
+  });
+
   return httpServer;
 }
