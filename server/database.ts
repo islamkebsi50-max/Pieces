@@ -83,12 +83,12 @@ function seedBrands() {
     `);
 
     const brands = [
-      ["Toyota", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Toyota_logo_%28red%29.svg/220px-Toyota_logo_%28red%29.svg.png"],
-      ["Honda", "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Honda_Logo.svg/220px-Honda_Logo.svg.png"],
-      ["Ford", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Ford_logo.svg/220px-Ford_logo.svg.png"],
-      ["Chevrolet", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Chevrolet_bowtie_logo.svg/220px-Chevrolet_bowtie_logo.svg.png"],
-      ["BMW", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/BMW.svg/220px-BMW.svg.png"],
-      ["Mercedes-Benz", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mercedes-Benz-Logo.svg/220px-Mercedes-Benz-Logo.svg.png"],
+      ["Toyota", "https://logo.clearbit.com/toyota.com"],
+      ["Honda", "https://logo.clearbit.com/honda.com"],
+      ["Ford", "https://logo.clearbit.com/ford.com"],
+      ["Chevrolet", "https://logo.clearbit.com/chevrolet.com"],
+      ["BMW", "https://logo.clearbit.com/bmw.com"],
+      ["Mercedes-Benz", "https://logo.clearbit.com/mercedes-benz.com"],
     ];
 
     for (const [name, url] of brands) {
