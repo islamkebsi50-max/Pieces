@@ -397,8 +397,9 @@ export async function registerRoutes(
   // Seed Full Database to Firestore
   app.post("/api/seed-full-db", async (req, res) => {
     try {
-      // carDatabase with batch1 data
+      // carDatabase with batch1 and batch2 data (finalized)
       const carDatabase: Record<string, string[]> = {
+        // Batch 1
         "Renault": ["Clio", "Megane", "Symbol", "Kangoo", "Logan", "Sandero", "Duster", "Captur", "Talisman", "Traffic"],
         "Peugeot": ["206", "207", "208", "301", "307", "308", "407", "508", "2008", "3008", "Partner", "Boxer"],
         "Volkswagen": ["Golf", "Polo", "Passat", "Tiguan", "Caddy", "Touareg", "Amarok", "Jetta"],
@@ -409,7 +410,21 @@ export async function registerRoutes(
         "Chevrolet": ["Spark", "Sail", "Cruze", "Captiva", "Malibu", "Tahoe", "Silverado"],
         "Fiat": ["500", "Tipo", "Punto", "Doblo", "Ducato"],
         "Land Rover": ["Range Rover", "Evoque", "Sport", "Defender"],
-        "Citroen": ["C3", "C4", "C5", "Berlingo", "Elysee"]
+        "Citroen": ["C3", "C4", "C5", "Berlingo", "Elysee"],
+        // Batch 2
+        "Toyota": ["Corolla", "Camry", "Hilux", "Yaris", "Land Cruiser", "Prado", "RAV4", "Fortuner", "Prius", "Hiace"],
+        "Hyundai": ["Accent", "Elantra", "Sonata", "Tucson", "Santa Fe", "i10", "i20", "Creta", "H-1"],
+        "Kia": ["Picanto", "Rio", "Cerato", "Sportage", "Sorento", "Seltos", "K2700"],
+        "Nissan": ["Sunny", "Sentra", "Micra", "Juke", "Qashqai", "X-Trail", "Patrol", "Navara"],
+        "Suzuki": ["Swift", "Alto", "Dzire", "Baleno", "Jimny", "Vitara"],
+        "Mitsubishi": ["Lancer", "Pajero", "L200", "Outlander", "ASX"],
+        "Honda": ["Civic", "Accord", "CR-V", "City"],
+        "Mazda": ["3", "6", "CX-3", "CX-5", "BT-50"],
+        "Dacia": ["Logan", "Sandero", "Duster", "Dokker", "Stepway"],
+        "Seat": ["Ibiza", "Leon", "Arona", "Ateca"],
+        "Skoda": ["Fabia", "Octavia", "Superb", "Rapid", "Yeti"],
+        "Chery": ["QQ", "Tiggo", "Arrizo"],
+        "Geely": ["GX3", "Coolray", "Emgrand"]
       };
 
       // Check if carDatabase is empty
