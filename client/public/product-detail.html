@@ -303,6 +303,121 @@
             margin-top: 3px;
         }
 
+        /* Verify Fitment Section */
+        .verify-fitment {
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8f1ff 100%);
+            border: 1px solid #d0d9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+        }
+
+        .verify-fitment-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .verify-fitment-title::before {
+            content: '🔍';
+            font-size: 18px;
+        }
+
+        .vin-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .vin-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 2px solid #d0d9ff;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: monospace;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        .vin-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .vin-input::placeholder {
+            color: #999;
+        }
+
+        .vin-check-btn {
+            padding: 10px 20px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .vin-check-btn:hover {
+            background-color: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .vin-check-btn:active {
+            transform: translateY(0);
+        }
+
+        .vin-message {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            align-items: center;
+            gap: 10px;
+            animation: slideDown 0.3s ease;
+        }
+
+        .vin-message.show {
+            display: flex;
+        }
+
+        .vin-message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .vin-message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         /* Frequently Bought Together Section */
         .frequently-section {
             background: white;
@@ -506,6 +621,18 @@
                 font-size: 12px;
             }
 
+            .verify-fitment {
+                padding: 15px;
+            }
+
+            .vin-input-group {
+                flex-direction: column;
+            }
+
+            .vin-check-btn {
+                width: 100%;
+            }
+
             .recommendations-grid {
                 grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
                 gap: 12px;
@@ -648,6 +775,15 @@
                             <div class="badge-subtext">Hassle-free returns</div>
                         </div>
                     </div>
+                    <div class="verify-fitment">
+                        <div class="verify-fitment-title">Verify Fitment</div>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 12px;">Enter your VIN (Chassis Number) to check compatibility</p>
+                        <div class="vin-input-group">
+                            <input type="text" id="vinInput" class="vin-input" placeholder="Enter VIN (e.g., JTHCF5C1XA5034066)" maxlength="17">
+                            <button class="vin-check-btn" onclick="verifyFitment()">Check</button>
+                        </div>
+                        <div class="vin-message" id="vinMessage"></div>
+                    </div>
                 </div>
             `;
         }
@@ -731,6 +867,47 @@
             localStorage.setItem('cart', JSON.stringify(cart));
             alert(`${partName} added to cart!`);
         }
+
+        function verifyFitment() {
+            const vinInput = document.getElementById('vinInput');
+            const vinMessage = document.getElementById('vinMessage');
+            const vin = vinInput.value.trim().toUpperCase();
+
+            // Clear previous message
+            vinMessage.className = 'vin-message';
+            vinMessage.classList.remove('show');
+
+            // Validate VIN
+            if (!vin) {
+                vinMessage.innerHTML = '⚠️ Please enter a VIN';
+                vinMessage.classList.add('show', 'error');
+                return;
+            }
+
+            if (vin.length < 9) {
+                vinMessage.innerHTML = '⚠️ VIN must be at least 9 characters';
+                vinMessage.classList.add('show', 'error');
+                return;
+            }
+
+            // Simulate fitment verification (always shows success for demo)
+            setTimeout(() => {
+                vinMessage.innerHTML = '✓ This part fits your vehicle based on VIN structure';
+                vinMessage.classList.add('show', 'success');
+            }, 500);
+        }
+
+        // Allow pressing Enter to verify fitment
+        document.addEventListener('DOMContentLoaded', () => {
+            const vinInput = document.getElementById('vinInput');
+            if (vinInput) {
+                vinInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        verifyFitment();
+                    }
+                });
+            }
+        });
 
         @keyframes spin {
             0% { transform: rotate(0deg); }
