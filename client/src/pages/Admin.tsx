@@ -91,6 +91,8 @@ export default function Admin() {
   const [deletePartId, setDeletePartId] = useState<number | null>(null);
   const [deleteVehicleId, setDeleteVehicleId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
 
   const { data: parts = [], isLoading: partsLoading } = useQuery<Part[]>({
     queryKey: ["/api/parts"],
@@ -135,6 +137,7 @@ export default function Admin() {
       setPartDialogOpen(false);
       setEditingPart(null);
       partForm.reset();
+      setPreviewUrl("");
       toast({
         title: editingPart ? "Part updated" : "Part added",
         description: editingPart
@@ -171,6 +174,44 @@ export default function Admin() {
       });
     },
   });
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Upload failed");
+      }
+
+      const data = await response.json();
+      const imageUrl = data.url;
+
+      partForm.setValue("image_url", imageUrl);
+      setPreviewUrl(imageUrl);
+      toast({
+        title: "Image uploaded",
+        description: "Your image has been uploaded successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const vehicleMutation = useMutation({
     mutationFn: async (data: VehicleFormData) => {
@@ -630,23 +671,37 @@ export default function Admin() {
                 />
               </div>
 
-              <FormField
-                control={partForm.control}
-                name="image_url"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Image URL (optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://example.com/image.jpg"
-                        {...field}
-                        data-testid="input-part-image"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <FormItem>
+                <FormLabel>Product Image</FormLabel>
+                <FormControl>
+                  <div className="space-y-3">
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={uploadingImage}
+                      data-testid="input-part-image"
+                    />
+                    {uploadingImage && (
+                      <p className="text-sm text-gray-500 flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Uploading...
+                      </p>
+                    )}
+                    {previewUrl && (
+                      <div className="relative">
+                        <img
+                          src={previewUrl}
+                          alt="Preview"
+                          className="w-32 h-32 object-cover rounded-md border border-gray-200"
+                        />
+                        <p className="text-sm text-green-600 mt-2">✓ Image uploaded</p>
+                      </div>
+                    )}
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
 
               <DialogFooter>
                 <Button
