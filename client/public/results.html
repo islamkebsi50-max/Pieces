@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Search Results - AutoParts Pro">
+    <title>Search Results - AutoParts Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav ul {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            list-style: none;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 15px 0;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: #007bff;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background-color: #007bff;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        nav a {
+            color: #666;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        nav a:hover {
+            background-color: #f0f0f0;
+        }
+
+        /* Results Section */
+        .results-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .results-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 40px;
+        }
+
+        .results-header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .results-header p {
+            font-size: 16px;
+            opacity: 0.95;
+        }
+
+        .vehicle-info {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background-color: #f0f0f0;
+            color: #333;
+            text-decoration: none;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .back-button:hover {
+            background-color: #e8e8e8;
+        }
+
+        .parts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 60px;
+        }
+
+        .part-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .part-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .part-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            color: #ddd;
+        }
+
+        .part-content {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .part-category {
+            display: inline-block;
+            background-color: #e8f0fe;
+            color: #667eea;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            width: fit-content;
+            text-transform: uppercase;
+        }
+
+        .part-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .part-description {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 12px;
+            line-height: 1.5;
+            flex: 1;
+        }
+
+        .part-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .part-price {
+            font-size: 20px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .add-to-cart-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .add-to-cart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .add-to-cart-btn:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .no-results {
+            background: white;
+            padding: 60px 20px;
+            text-align: center;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .no-results h2 {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .no-results p {
+            color: #999;
+            margin-bottom: 20px;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            padding: 40px 20px;
+            margin-top: 80px;
+        }
+
+        footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+            color: #666;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .results-header h1 {
+                font-size: 24px;
+            }
+
+            .parts-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .results-header {
+                padding: 20px;
+            }
+
+            .results-header h1 {
+                font-size: 20px;
+            }
+
+            .parts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <ul>
+            <li><a href="/" class="logo"><span class="logo-icon">⚙️</span>AutoParts Pro</a></li>
+            <li><a href="/">Home</a></li>
+            <li><a href="#">Admin</a></li>
+        </ul>
+    </nav>
+
+    <!-- Results Container -->
+    <div class="results-container">
+        <a href="/" class="back-button">← Back to Home</a>
+
+        <div class="results-header">
+            <h1>Compatible Parts Found</h1>
+            <p>Parts matching your vehicle selection</p>
+            <div class="vehicle-info" id="vehicleInfo"></div>
+        </div>
+
+        <div class="parts-grid" id="partsGrid">
+            <div class="loading"><div class="spinner"></div>Loading compatible parts...</div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2024 AutoParts Pro. All rights reserved. | Premium Auto Parts for Every Vehicle</p>
+        </div>
+    </footer>
+
+    <script>
+        const API_BASE_URL = '';
+        let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSearchResults();
+        });
+
+        async function loadSearchResults() {
+            const params = new URLSearchParams(window.location.search);
+            const vehicleId = params.get('vehicleId');
+            const make = params.get('make');
+            const model = params.get('model');
+            const year = params.get('year');
+
+            if (!vehicleId || !make || !model || !year) {
+                displayError('Invalid search parameters');
+                return;
+            }
+
+            // Display vehicle info
+            document.getElementById('vehicleInfo').innerHTML = 
+                `Showing parts compatible with: <strong>${year} ${make} ${model}</strong>`;
+
+            try {
+                // Fetch all parts
+                const partsResponse = await fetch(`${API_BASE_URL}/api/parts`);
+                if (!partsResponse.ok) throw new Error('Failed to fetch parts');
+                const allParts = await partsResponse.json();
+
+                // Fetch compatible part IDs
+                const compatResponse = await fetch(`${API_BASE_URL}/api/vehicles/${vehicleId}/parts`);
+                if (!compatResponse.ok) throw new Error('Failed to fetch compatible parts');
+                const compatiblePartIds = await compatResponse.json();
+
+                // Filter parts to show only compatible ones
+                const compatibleParts = allParts.filter(p => compatiblePartIds.includes(p.id));
+
+                if (compatibleParts.length === 0) {
+                    displayNoResults();
+                } else {
+                    displayParts(compatibleParts);
+                }
+            } catch (error) {
+                console.error('Error loading results:', error);
+                displayError('Failed to load search results. Please try again.');
+            }
+        }
+
+        function displayParts(parts) {
+            const grid = document.getElementById('partsGrid');
+            grid.innerHTML = '';
+
+            parts.forEach(part => {
+                const stockClass = part.stock === 0 ? 'stock-out' : part.stock <= 10 ? 'stock-low' : 'stock-in';
+                const isOutOfStock = part.stock === 0;
+
+                const card = document.createElement('div');
+                card.className = 'part-card';
+                card.innerHTML = `
+                    <div class="part-image">🔧</div>
+                    <div class="part-content">
+                        <span class="part-category">${part.category}</span>
+                        <h3 class="part-name">${part.name}</h3>
+                        <p class="part-description">${part.description}</p>
+                        <div class="part-footer">
+                            <span class="part-price">$${part.price.toFixed(2)}</span>
+                            <button class="add-to-cart-btn" onclick="addToCart(${part.id}, '${part.name}', ${part.price})" ${isOutOfStock ? 'disabled' : ''}>
+                                ${isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function displayNoResults() {
+            const grid = document.getElementById('partsGrid');
+            grid.innerHTML = `
+                <div class="no-results">
+                    <h2>No Compatible Parts Found</h2>
+                    <p>We don't have any compatible parts in stock for your vehicle at this time.</p>
+                    <a href="/" class="back-button">← Return to Home</a>
+                </div>
+            `;
+        }
+
+        function displayError(message) {
+            const grid = document.getElementById('partsGrid');
+            grid.innerHTML = `
+                <div class="no-results">
+                    <h2>Error</h2>
+                    <p>${message}</p>
+                    <a href="/" class="back-button">← Return to Home</a>
+                </div>
+            `;
+        }
+
+        function addToCart(partId, partName, price) {
+            const existingItem = cart.find(item => item.id === partId);
+            
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ id: partId, name: partName, price, quantity: 1 });
+            }
+
+            localStorage.setItem('cart', JSON.stringify(cart));
+            alert(`${partName} added to cart!`);
+        }
+    </script>
+</body>
+</html>

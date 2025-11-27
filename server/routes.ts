@@ -85,6 +85,36 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/makes", (req, res) => {
+    try {
+      const makes = storage.getMakes();
+      res.json(makes);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch makes" });
+    }
+  });
+
+  app.get("/api/makes/:make/models", (req, res) => {
+    try {
+      const make = req.params.make as string;
+      const models = storage.getModelsByMake(make);
+      res.json(models);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch models" });
+    }
+  });
+
+  app.get("/api/makes/:make/models/:model/years", (req, res) => {
+    try {
+      const make = req.params.make as string;
+      const model = req.params.model as string;
+      const years = storage.getYearsByMakeAndModel(make, model);
+      res.json(years);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch years" });
+    }
+  });
+
   app.get("/api/vehicles", (req, res) => {
     try {
       const vehicles = storage.getVehicles();
