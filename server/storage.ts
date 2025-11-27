@@ -27,6 +27,10 @@ export interface IStorage {
   createVehicle(vehicle: InsertVehicle): Vehicle;
   updateVehicle(id: number, vehicle: Partial<InsertVehicle>): Vehicle | undefined;
   deleteVehicle(id: number): boolean;
+  
+  getMakes(): string[];
+  getModelsByMake(make: string): string[];
+  getYearsByMakeAndModel(make: string, model: string): number[];
 
   addCompatibility(partId: number, vehicleId: number): boolean;
   removeCompatibility(partId: number, vehicleId: number): boolean;
@@ -165,6 +169,27 @@ class SQLiteStorage implements IStorage {
   deleteVehicle(id: number): boolean {
     const result = db.prepare("DELETE FROM vehicles WHERE id = ?").run(id);
     return result.changes > 0;
+  }
+
+  getMakes(): string[] {
+    const results = db.prepare(`
+      SELECT DISTINCT make FROM vehicles ORDER BY make
+    `).all() as { make: string }[];
+    return results.map(r => r.make);
+  }
+
+  getModelsByMake(make: string): string[] {
+    const results = db.prepare(`
+      SELECT DISTINCT model FROM vehicles WHERE make = ? ORDER BY model
+    `).all(make) as { model: string }[];
+    return results.map(r => r.model);
+  }
+
+  getYearsByMakeAndModel(make: string, model: string): number[] {
+    const results = db.prepare(`
+      SELECT DISTINCT year FROM vehicles WHERE make = ? AND model = ? ORDER BY year DESC
+    `).all(make, model) as { year: number }[];
+    return results.map(r => r.year);
   }
 
   addCompatibility(partId: number, vehicleId: number): boolean {
