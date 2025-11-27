@@ -8,6 +8,7 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  const upload = app.locals.upload;
   app.get("/api/parts", (req, res) => {
     try {
       const category = req.query.category as string | undefined;
@@ -42,9 +43,17 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/parts", (req, res) => {
+  app.post("/api/parts", upload.single("image"), (req, res) => {
     try {
-      const parsed = insertPartSchema.parse(req.body);
+      const parsed = insertPartSchema.parse({
+        name: req.body.name,
+        category: req.body.category,
+        price: parseFloat(req.body.price),
+        stock: parseInt(req.body.stock),
+        description: req.body.description,
+        oem_number: req.body.oem_number || null,
+        image_url: req.file ? `/uploads/${req.file.filename}` : null,
+      });
       const part = storage.createPart(parsed);
       res.status(201).json(part);
     } catch (error) {

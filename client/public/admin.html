@@ -354,8 +354,8 @@
                         <input type="text" id="partOEM" name="oem_number">
                     </div>
                     <div class="form-group">
-                        <label for="partImage">Image URL</label>
-                        <input type="text" id="partImage" name="image_url">
+                        <label for="partImage">Product Image *</label>
+                        <input type="file" id="partImage" name="image" accept="image/*">
                     </div>
                 </div>
 
@@ -468,31 +468,30 @@
             event.preventDefault();
 
             const formData = new FormData(document.getElementById('partForm'));
-            const partData = {
-                name: formData.get('name'),
-                category: formData.get('category'),
-                price: parseFloat(formData.get('price')),
-                stock: parseInt(formData.get('stock')),
-                description: formData.get('description'),
-                oem_number: formData.get('oem_number') || null,
-                image_url: formData.get('image_url') || null
-            };
+            
+            // Validate that required fields are present
+            if (!formData.get('name') || !formData.get('category') || !formData.get('price') || !formData.get('stock') || !formData.get('description')) {
+                showMessage('partsMessage', 'Please fill in all required fields', 'error');
+                return;
+            }
 
             try {
                 const response = await fetch(`${API_BASE_URL}/api/parts`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(partData)
+                    body: formData
                 });
 
-                if (!response.ok) throw new Error('Failed to create part');
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to create part');
+                }
 
                 const part = await response.json();
                 showMessage('partsMessage', `Part "${part.name}" added successfully!`, 'success');
                 document.getElementById('partForm').reset();
             } catch (error) {
                 console.error('Error adding part:', error);
-                showMessage('partsMessage', 'Failed to add part', 'error');
+                showMessage('partsMessage', error.message || 'Failed to add part', 'error');
             }
         }
 
