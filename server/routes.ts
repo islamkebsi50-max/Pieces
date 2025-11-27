@@ -266,5 +266,25 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/orders/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = req.body;
+      if (!status) {
+        return res.status(400).json({ error: "Status is required" });
+      }
+      if (!["pending", "shipped", "delivered"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+      const order = storage.updateOrderStatus(id, status);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update order" });
+    }
+  });
+
   return httpServer;
 }

@@ -38,6 +38,7 @@ export interface IStorage {
   createOrder(order: InsertOrder, items: Omit<InsertOrderItem, "order_id">[]): Order;
   getOrder(id: number): (Order & { items: (OrderItem & { part: Part })[] }) | undefined;
   getOrders(): Order[];
+  updateOrderStatus(id: number, status: string): Order | undefined;
 }
 
 class SQLiteStorage implements IStorage {
@@ -257,6 +258,14 @@ class SQLiteStorage implements IStorage {
 
   getOrders(): Order[] {
     return db.prepare("SELECT * FROM orders ORDER BY created_at DESC").all() as Order[];
+  }
+
+  updateOrderStatus(id: number, status: string): Order | undefined {
+    const order = db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Order | undefined;
+    if (!order) return undefined;
+    
+    db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, id);
+    return db.prepare("SELECT * FROM orders WHERE id = ?").get(id) as Order | undefined;
   }
 }
 
