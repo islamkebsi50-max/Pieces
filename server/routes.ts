@@ -397,8 +397,20 @@ export async function registerRoutes(
   // Seed Full Database to Firestore
   app.post("/api/seed-full-db", async (req, res) => {
     try {
-      // Empty carDatabase object - user will provide this data
-      const carDatabase: Record<string, string[]> = {};
+      // carDatabase with batch1 data
+      const carDatabase: Record<string, string[]> = {
+        "Renault": ["Clio", "Megane", "Symbol", "Kangoo", "Logan", "Sandero", "Duster", "Captur", "Talisman", "Traffic"],
+        "Peugeot": ["206", "207", "208", "301", "307", "308", "407", "508", "2008", "3008", "Partner", "Boxer"],
+        "Volkswagen": ["Golf", "Polo", "Passat", "Tiguan", "Caddy", "Touareg", "Amarok", "Jetta"],
+        "Mercedes-Benz": ["A-Class", "C-Class", "E-Class", "S-Class", "CLA", "GLA", "GLC", "Sprinter"],
+        "BMW": ["1 Series", "3 Series", "5 Series", "X1", "X3", "X5", "X6"],
+        "Audi": ["A3", "A4", "A6", "Q3", "Q5", "Q7"],
+        "Ford": ["Fiesta", "Focus", "Fusion", "Mustang", "F-150", "Ranger", "Transit", "Explorer"],
+        "Chevrolet": ["Spark", "Sail", "Cruze", "Captiva", "Malibu", "Tahoe", "Silverado"],
+        "Fiat": ["500", "Tipo", "Punto", "Doblo", "Ducato"],
+        "Land Rover": ["Range Rover", "Evoque", "Sport", "Defender"],
+        "Citroen": ["C3", "C4", "C5", "Berlingo", "Elysee"]
+      };
 
       // Check if carDatabase is empty
       const makes = Object.keys(carDatabase);
