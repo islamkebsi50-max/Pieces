@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertPartSchema, insertVehicleSchema, insertOrderSchema } from "@shared/schema";
 import { z } from "zod";
+import { db } from "./firebaseConfig";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -318,6 +320,31 @@ export async function registerRoutes(
       res.json(brand);
     } catch (error) {
       res.status(500).json({ error: "Failed to update brand" });
+    }
+  });
+
+  // Firebase Firestore Test Endpoint
+  app.get("/api/test-db", async (req, res) => {
+    try {
+      const testCollection = collection(db, "test");
+      const docRef = await addDoc(testCollection, {
+        message: "Firebase Firestore connection test",
+        timestamp: serverTimestamp(),
+        tested_at: new Date().toISOString(),
+      });
+      res.json({
+        success: true,
+        message: "Firebase Firestore connection successful!",
+        document_id: docRef.id,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error: any) {
+      console.error("Firebase test failed:", error);
+      res.status(500).json({
+        success: false,
+        error: "Firebase Firestore connection failed",
+        details: error.message,
+      });
     }
   });
 
