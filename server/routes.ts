@@ -1,16 +1,240 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertPartSchema, insertVehicleSchema, insertOrderSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  app.get("/api/parts", (req, res) => {
+    try {
+      const category = req.query.category as string | undefined;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
+      const parts = storage.getParts({ category, limit });
+      res.json(parts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch parts" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/parts/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const part = storage.getPart(id);
+      if (!part) {
+        return res.status(404).json({ error: "Part not found" });
+      }
+      res.json(part);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch part" });
+    }
+  });
+
+  app.get("/api/parts/:id/vehicles", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const vehicles = storage.getCompatibleVehicles(id);
+      res.json(vehicles);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch compatible vehicles" });
+    }
+  });
+
+  app.post("/api/parts", (req, res) => {
+    try {
+      const parsed = insertPartSchema.parse(req.body);
+      const part = storage.createPart(parsed);
+      res.status(201).json(part);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create part" });
+    }
+  });
+
+  app.patch("/api/parts/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const parsed = insertPartSchema.partial().parse(req.body);
+      const part = storage.updatePart(id, parsed);
+      if (!part) {
+        return res.status(404).json({ error: "Part not found" });
+      }
+      res.json(part);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update part" });
+    }
+  });
+
+  app.delete("/api/parts/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = storage.deletePart(id);
+      if (!success) {
+        return res.status(404).json({ error: "Part not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete part" });
+    }
+  });
+
+  app.get("/api/vehicles", (req, res) => {
+    try {
+      const vehicles = storage.getVehicles();
+      res.json(vehicles);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch vehicles" });
+    }
+  });
+
+  app.get("/api/vehicles/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const vehicle = storage.getVehicle(id);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Vehicle not found" });
+      }
+      res.json(vehicle);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch vehicle" });
+    }
+  });
+
+  app.get("/api/vehicles/:id/parts", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const partIds = storage.getCompatiblePartIds(id);
+      res.json(partIds);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch compatible parts" });
+    }
+  });
+
+  app.post("/api/vehicles", (req, res) => {
+    try {
+      const parsed = insertVehicleSchema.parse(req.body);
+      const vehicle = storage.createVehicle(parsed);
+      res.status(201).json(vehicle);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create vehicle" });
+    }
+  });
+
+  app.patch("/api/vehicles/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const parsed = insertVehicleSchema.partial().parse(req.body);
+      const vehicle = storage.updateVehicle(id, parsed);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Vehicle not found" });
+      }
+      res.json(vehicle);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to update vehicle" });
+    }
+  });
+
+  app.delete("/api/vehicles/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = storage.deleteVehicle(id);
+      if (!success) {
+        return res.status(404).json({ error: "Vehicle not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete vehicle" });
+    }
+  });
+
+  app.post("/api/compatibility", (req, res) => {
+    try {
+      const { part_id, vehicle_id } = req.body;
+      if (!part_id || !vehicle_id) {
+        return res.status(400).json({ error: "part_id and vehicle_id are required" });
+      }
+      const success = storage.addCompatibility(part_id, vehicle_id);
+      if (!success) {
+        return res.status(400).json({ error: "Failed to add compatibility" });
+      }
+      res.status(201).json({ message: "Compatibility added" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add compatibility" });
+    }
+  });
+
+  app.delete("/api/compatibility", (req, res) => {
+    try {
+      const { part_id, vehicle_id } = req.body;
+      if (!part_id || !vehicle_id) {
+        return res.status(400).json({ error: "part_id and vehicle_id are required" });
+      }
+      const success = storage.removeCompatibility(part_id, vehicle_id);
+      if (!success) {
+        return res.status(404).json({ error: "Compatibility not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove compatibility" });
+    }
+  });
+
+  const orderRequestSchema = insertOrderSchema.extend({
+    items: z.array(z.object({
+      part_id: z.number(),
+      quantity: z.number(),
+      price: z.number(),
+    })),
+  });
+
+  app.post("/api/orders", (req, res) => {
+    try {
+      const parsed = orderRequestSchema.parse(req.body);
+      const { items, ...orderData } = parsed;
+      const order = storage.createOrder(orderData, items);
+      res.status(201).json(order);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create order" });
+    }
+  });
+
+  app.get("/api/orders", (req, res) => {
+    try {
+      const orders = storage.getOrders();
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch orders" });
+    }
+  });
+
+  app.get("/api/orders/:id", (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const order = storage.getOrder(id);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      res.json(order);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
 
   return httpServer;
 }
