@@ -5,6 +5,8 @@ import { insertPartSchema, insertVehicleSchema, insertOrderSchema } from "@share
 import { z } from "zod";
 import { db } from "./firebaseConfig";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import axios from "axios";
+import FormData from "form-data";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -343,6 +345,50 @@ export async function registerRoutes(
       res.status(500).json({
         success: false,
         error: "Firebase Firestore connection failed",
+        details: error.message,
+      });
+    }
+  });
+
+  // ImgBB Image Upload Endpoint
+  app.post("/api/upload", upload.single("image"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file provided" });
+      }
+
+      const apiKey = process.env.IMGBB_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "ImgBB API key not configured" });
+      }
+
+      const formData = new FormData();
+      formData.append("image", req.file.buffer, {
+        filename: req.file.originalname,
+        contentType: req.file.mimetype,
+      });
+      formData.append("key", apiKey);
+
+      const response = await axios.post("https://api.imgbb.com/1/upload", formData, {
+        headers: formData.getHeaders(),
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
+      });
+
+      if (response.data && response.data.data && response.data.data.url) {
+        res.json({
+          success: true,
+          url: response.data.data.url,
+          imageId: response.data.data.id,
+          message: "Image uploaded successfully",
+        });
+      } else {
+        res.status(500).json({ error: "Invalid response from ImgBB" });
+      }
+    } catch (error: any) {
+      console.error("ImgBB upload error:", error.message);
+      res.status(500).json({
+        error: "Failed to upload image to ImgBB",
         details: error.message,
       });
     }
