@@ -402,22 +402,28 @@
 
                 const card = document.createElement('div');
                 card.className = 'part-card';
+                card.style.cursor = 'pointer';
                 card.innerHTML = `
-                    <div class="part-image">🔧</div>
+                    <div class="part-image" style="cursor: pointer;">🔧</div>
                     <div class="part-content">
                         <span class="part-category">${part.category}</span>
-                        <h3 class="part-name">${part.name}</h3>
+                        <h3 class="part-name" style="cursor: pointer;">${part.name}</h3>
                         <p class="part-description">${part.description}</p>
                         <div class="part-footer">
                             <span class="part-price">$${part.price.toFixed(2)}</span>
-                            <button class="add-to-cart-btn" onclick="addToCart(${part.id}, '${part.name}', ${part.price})" ${isOutOfStock ? 'disabled' : ''}>
+                            <button class="add-to-cart-btn" onclick="event.stopPropagation(); addToCart(${part.id}, '${part.name}', ${part.price})" ${isOutOfStock ? 'disabled' : ''}>
                                 ${isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
                             </button>
                         </div>
                     </div>
                 `;
+                card.onclick = () => viewProductDetails(${part.id});
                 grid.appendChild(card);
             });
+        }
+
+        function viewProductDetails(partId) {
+            window.location.href = `/product-detail.html?partId=${partId}`;
         }
 
         function displayNoResults() {
