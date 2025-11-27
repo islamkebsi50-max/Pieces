@@ -25,6 +25,12 @@ import { useVehicle } from "@/context/VehicleContext";
 import type { Part, Vehicle } from "@shared/schema";
 import { CATEGORIES } from "@shared/schema";
 
+interface Brand {
+  id: number;
+  name: string;
+  logo_url: string | null;
+}
+
 const CATEGORY_ICONS: Record<string, typeof Wrench> = {
   "Engine Parts": Cog,
   "Brakes": CircleDot,
@@ -46,10 +52,18 @@ export default function HomePage() {
     queryKey: ["/api/parts"],
   });
 
+  const { data: brands = [], isLoading: brandsLoading } = useQuery<Brand[]>({
+    queryKey: ["/api/brands"],
+  });
+
   const handleVehicleSelect = (vehicle: Vehicle | null) => {
     if (vehicle) {
       setLocation(`/catalog?vehicleId=${vehicle.id}`);
     }
+  };
+
+  const handleBrandClick = (brandName: string) => {
+    setLocation(`/catalog?make=${encodeURIComponent(brandName)}`);
   };
 
   return (
@@ -87,6 +101,57 @@ export default function HomePage() {
               </div>
             </CardContent>
           </Card>
+        </div>
+      </section>
+
+      <section className="py-16 bg-muted/30">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="mb-8">
+            <h2 className="text-2xl md:text-3xl font-bold mb-2" data-testid="text-brands-title">
+              Shop by Brand
+            </h2>
+            <p className="text-muted-foreground">
+              Browse parts for your favorite vehicle brands
+            </p>
+          </div>
+
+          {brandsLoading ? (
+            <div className="flex gap-4 overflow-x-auto pb-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex-shrink-0">
+                  <Skeleton className="w-24 h-32 rounded-lg" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex gap-4 overflow-x-auto pb-4 scroll-smooth">
+              {brands.map((brand) => (
+                <button
+                  key={brand.id}
+                  onClick={() => handleBrandClick(brand.name)}
+                  className="flex-shrink-0"
+                  data-testid={`brand-card-${brand.name.toLowerCase()}`}
+                >
+                  <Card className="w-24 h-32 hover-elevate cursor-pointer transition-transform">
+                    <CardContent className="p-3 h-full flex flex-col items-center justify-center text-center gap-2">
+                      {brand.logo_url ? (
+                        <img
+                          src={brand.logo_url}
+                          alt={brand.name}
+                          className="w-14 h-14 object-contain"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Car className="w-6 h-6 text-primary" />
+                        </div>
+                      )}
+                      <span className="text-xs font-semibold leading-tight">{brand.name}</span>
+                    </CardContent>
+                  </Card>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
