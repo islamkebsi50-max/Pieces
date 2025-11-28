@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Car, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,40 +24,43 @@ export function VehicleSelector({ onVehicleSelect, compact = false }: VehicleSel
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedYear, setSelectedYear] = useState<string>("");
 
-  const { data: vehicles = [], isLoading } = useQuery<Vehicle[]>({
-    queryKey: ["/api/vehicles"],
+  // Fetch Makes from Firestore
+  const { data: makes = [], isLoading: makesLoading } = useQuery<string[]>({
+    queryKey: ["/api/vehicles/makes"],
   });
 
-  const makes = useMemo(() => {
-    const uniqueMakes = Array.from(new Set(vehicles.map((v) => v.make)));
-    return uniqueMakes.sort();
-  }, [vehicles]);
+  // Fetch Models for selected Make
+  const { data: models = [], isLoading: modelsLoading } = useQuery<string[]>({
+    queryKey: ["/api/vehicles/models", selectedMake],
+    enabled: !!selectedMake,
+  });
 
-  const models = useMemo(() => {
-    if (!selectedMake) return [];
-    const filteredModels = vehicles
-      .filter((v) => v.make === selectedMake)
-      .map((v) => v.model);
-    return Array.from(new Set(filteredModels)).sort();
-  }, [vehicles, selectedMake]);
+  // Fetch Years for selected Make and Model
+  const { data: years = [], isLoading: yearsLoading } = useQuery<number[]>({
+    queryKey: ["/api/vehicles/years", selectedMake, selectedModel],
+    enabled: !!selectedMake && !!selectedModel,
+  });
 
-  const years = useMemo(() => {
-    if (!selectedMake || !selectedModel) return [];
-    const filteredYears = vehicles
-      .filter((v) => v.make === selectedMake && v.model === selectedModel)
-      .map((v) => v.year);
-    return Array.from(new Set(filteredYears)).sort((a, b) => b - a);
-  }, [vehicles, selectedMake, selectedModel]);
+  const isLoading = makesLoading || modelsLoading || yearsLoading;
 
-  const matchedVehicle = useMemo(() => {
-    if (!selectedMake || !selectedModel || !selectedYear) return null;
-    return vehicles.find(
-      (v) =>
-        v.make === selectedMake &&
-        v.model === selectedModel &&
-        v.year === parseInt(selectedYear)
-    ) || null;
-  }, [vehicles, selectedMake, selectedModel, selectedYear]);
+  const matchedVehicle: Vehicle | null = selectedMake && selectedModel && selectedYear
+    ? {
+        id: 0,
+        make: selectedMake,
+        model: selectedModel,
+        year: parseInt(selectedYear),
+        engine_type: "",
+      }
+    : null;
+
+  useEffect(() => {
+    setSelectedModel("");
+    setSelectedYear("");
+  }, [selectedMake]);
+
+  useEffect(() => {
+    setSelectedYear("");
+  }, [selectedModel]);
 
   useEffect(() => {
     if (matchedVehicle) {
@@ -68,14 +71,11 @@ export function VehicleSelector({ onVehicleSelect, compact = false }: VehicleSel
 
   const handleMakeChange = (value: string) => {
     setSelectedMake(value);
-    setSelectedModel("");
-    setSelectedYear("");
     setSelectedVehicle(null);
   };
 
   const handleModelChange = (value: string) => {
     setSelectedModel(value);
-    setSelectedYear("");
     setSelectedVehicle(null);
   };
 

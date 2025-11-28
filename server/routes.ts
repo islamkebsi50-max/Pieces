@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertPartSchema, insertVehicleSchema, insertOrderSchema } from "@shared/schema";
 import { z } from "zod";
 import { db } from "./firebaseConfig";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, getDocs, query, where, writeBatch } from "firebase/firestore";
 import axios from "axios";
 import FormData from "form-data";
 
@@ -394,7 +394,69 @@ export async function registerRoutes(
     }
   });
 
-  // Seed Full Database to Firestore
+  // Firestore API: Get all Makes
+  app.get("/api/vehicles/makes", async (req, res) => {
+    try {
+      const vehiclesCollection = collection(db, "vehicles");
+      const snapshot = await getDocs(vehiclesCollection);
+      const makes = new Set<string>();
+      snapshot.docs.forEach(doc => {
+        const data = doc.data();
+        if (data.make) makes.add(data.make);
+      });
+      res.json(Array.from(makes).sort());
+    } catch (error: any) {
+      console.error("Failed to fetch makes from Firestore:", error);
+      res.status(500).json({ error: "Failed to fetch makes" });
+    }
+  });
+
+  // Firestore API: Get Models by Make
+  app.get("/api/vehicles/models", async (req, res) => {
+    try {
+      const make = req.query.make as string;
+      if (!make) {
+        return res.status(400).json({ error: "Make parameter required" });
+      }
+      const vehiclesCollection = collection(db, "vehicles");
+      const q = query(vehiclesCollection, where("make", "==", make));
+      const snapshot = await getDocs(q);
+      const models = new Set<string>();
+      snapshot.docs.forEach(doc => {
+        const data = doc.data();
+        if (data.model) models.add(data.model);
+      });
+      res.json(Array.from(models).sort());
+    } catch (error: any) {
+      console.error("Failed to fetch models from Firestore:", error);
+      res.status(500).json({ error: "Failed to fetch models" });
+    }
+  });
+
+  // Firestore API: Get Years by Make and Model
+  app.get("/api/vehicles/years", async (req, res) => {
+    try {
+      const make = req.query.make as string;
+      const model = req.query.model as string;
+      if (!make || !model) {
+        return res.status(400).json({ error: "Make and Model parameters required" });
+      }
+      const vehiclesCollection = collection(db, "vehicles");
+      const q = query(vehiclesCollection, where("make", "==", make), where("model", "==", model));
+      const snapshot = await getDocs(q);
+      const years = new Set<number>();
+      snapshot.docs.forEach(doc => {
+        const data = doc.data();
+        if (data.year) years.add(data.year);
+      });
+      res.json(Array.from(years).sort((a, b) => b - a));
+    } catch (error: any) {
+      console.error("Failed to fetch years from Firestore:", error);
+      res.status(500).json({ error: "Failed to fetch years" });
+    }
+  });
+
+  // Seed Full Database to Firestore (with batching)
   app.post("/api/seed-full-db", async (req, res) => {
     try {
       // carDatabase with batch1 and batch2 data (finalized)
@@ -427,7 +489,6 @@ export async function registerRoutes(
         "Geely": ["GX3", "Coolray", "Emgrand"]
       };
 
-      // Check if carDatabase is empty
       const makes = Object.keys(carDatabase);
       if (makes.length === 0) {
         return res.status(400).json({
@@ -439,46 +500,49 @@ export async function registerRoutes(
       const vehiclesCollection = collection(db, "vehicles");
       let totalSeeded = 0;
       const seedResults: { make: string; model: string; yearsAdded: number }[] = [];
+      let batchCount = 0;
+      const BATCH_SIZE = 300;
+      let vehiclesToAdd: Array<{ make: string; model: string; year: number }> = [];
 
-      // Loop through each Make in carDatabase
+      // Collect all vehicles to add
       for (const make of makes) {
         const models = carDatabase[make];
-
-        // Loop through each Model for this Make
         for (const model of models) {
-          // Generate years from 2000 to 2025
-          const years = [];
           for (let year = 2000; year <= 2025; year++) {
-            years.push(year);
+            vehiclesToAdd.push({ make, model, year });
           }
-
-          // Batch write all years for this model to Firestore
-          for (const year of years) {
-            try {
-              await addDoc(vehiclesCollection, {
-                make,
-                model,
-                year,
-                created_at: serverTimestamp(),
-              });
-              totalSeeded++;
-            } catch (error: any) {
-              console.error(`Failed to add vehicle ${make} ${model} ${year}:`, error);
-            }
-          }
-
           seedResults.push({
             make,
             model,
-            yearsAdded: years.length,
+            yearsAdded: 26,
           });
         }
       }
 
+      // Write in batches of 300
+      for (let i = 0; i < vehiclesToAdd.length; i += BATCH_SIZE) {
+        const batch = writeBatch(db);
+        const batchVehicles = vehiclesToAdd.slice(i, i + BATCH_SIZE);
+        
+        for (const vehicle of batchVehicles) {
+          const docRef = addDoc(vehiclesCollection, {
+            make: vehicle.make,
+            model: vehicle.model,
+            year: vehicle.year,
+            created_at: serverTimestamp(),
+          });
+        }
+
+        await batch.commit();
+        totalSeeded += batchVehicles.length;
+        console.log(`✓ Batch saved: ${batchVehicles.length} documents (${totalSeeded} total seeded)`);
+      }
+
       res.json({
         success: true,
-        message: "Firestore seeding completed",
+        message: "Firestore seeding completed successfully",
         totalVehiclesSeeded: totalSeeded,
+        batchesProcessed: Math.ceil(totalSeeded / BATCH_SIZE),
         details: seedResults,
       });
     } catch (error: any) {
