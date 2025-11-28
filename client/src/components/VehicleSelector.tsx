@@ -24,22 +24,50 @@ export function VehicleSelector({ onVehicleSelect, compact = false }: VehicleSel
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedYear, setSelectedYear] = useState<string>("");
 
-  // Fetch Makes from Firestore
-  const { data: makes = [], isLoading: makesLoading } = useQuery<string[]>({
+  // Fetch Makes from Firestore (with fallback)
+  const { data: makes = [], isLoading: makesLoading, error: makesError } = useQuery<string[]>({
     queryKey: ["/api/vehicles/makes"],
   });
 
-  // Fetch Models for selected Make
-  const { data: models = [], isLoading: modelsLoading } = useQuery<string[]>({
+  // Fetch Models for selected Make (with fallback)
+  const { data: models = [], isLoading: modelsLoading, error: modelsError } = useQuery<string[]>({
     queryKey: ["/api/vehicles/models", selectedMake],
     enabled: !!selectedMake,
   });
 
-  // Fetch Years for selected Make and Model
-  const { data: years = [], isLoading: yearsLoading } = useQuery<number[]>({
+  // Fetch Years for selected Make and Model (with fallback)
+  const { data: years = [], isLoading: yearsLoading, error: yearsError } = useQuery<number[]>({
     queryKey: ["/api/vehicles/years", selectedMake, selectedModel],
     enabled: !!selectedMake && !!selectedModel,
   });
+
+  // Log API responses for debugging
+  useEffect(() => {
+    if (makes.length > 0) {
+      console.log("✓ Makes loaded:", makes);
+    }
+    if (makesError) {
+      console.error("✗ Error loading makes:", makesError);
+    }
+  }, [makes, makesError]);
+
+  useEffect(() => {
+    if (models.length > 0) {
+      console.log(`✓ Models loaded for ${selectedMake}:`, models);
+    }
+    if (modelsError) {
+      console.error(`✗ Error loading models for ${selectedMake}:`, modelsError);
+    }
+  }, [models, modelsError, selectedMake]);
+
+  useEffect(() => {
+    if (years.length > 0) {
+      console.log(`✓ Years loaded for ${selectedMake} ${selectedModel}:`, years);
+    }
+    if (yearsError) {
+      console.error(`✗ Error loading years for ${selectedMake} ${selectedModel}:`, yearsError);
+    }
+  }, [years, yearsError, selectedMake, selectedModel]);
 
   const isLoading = makesLoading || modelsLoading || yearsLoading;
 

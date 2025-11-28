@@ -8,6 +8,22 @@ import { collection, addDoc, serverTimestamp, getDocs, query, where, writeBatch 
 import axios from "axios";
 import FormData from "form-data";
 
+// Fallback car database for when Firestore is empty
+const FALLBACK_CAR_DATABASE: Record<string, string[]> = {
+  "Toyota": ["Corolla", "Camry", "Hilux", "Yaris", "Land Cruiser", "Prado", "RAV4", "Fortuner", "Prius", "Hiace"],
+  "BMW": ["1 Series", "3 Series", "5 Series", "X1", "X3", "X5", "X6"],
+  "Ford": ["Fiesta", "Focus", "Fusion", "Mustang", "F-150", "Ranger", "Transit", "Explorer"],
+  "Mercedes-Benz": ["A-Class", "C-Class", "E-Class", "S-Class", "CLA", "GLA", "GLC", "Sprinter"],
+  "Volkswagen": ["Golf", "Polo", "Passat", "Tiguan", "Caddy", "Touareg", "Amarok", "Jetta"],
+  "Hyundai": ["Accent", "Elantra", "Sonata", "Tucson", "Santa Fe", "i10", "i20", "Creta", "H-1"],
+  "Kia": ["Picanto", "Rio", "Cerato", "Sportage", "Sorento", "Seltos", "K2700"],
+  "Nissan": ["Sunny", "Sentra", "Micra", "Juke", "Qashqai", "X-Trail", "Patrol", "Navara"],
+  "Honda": ["Civic", "Accord", "CR-V", "City"],
+  "Chevrolet": ["Spark", "Sail", "Cruze", "Captiva", "Malibu", "Tahoe", "Silverado"],
+  "Peugeot": ["206", "207", "208", "301", "307", "308", "407", "508", "2008", "3008", "Partner", "Boxer"],
+  "Renault": ["Clio", "Megane", "Symbol", "Kangoo", "Logan", "Sandero", "Duster", "Captur", "Talisman", "Traffic"],
+};
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -394,46 +410,70 @@ export async function registerRoutes(
     }
   });
 
-  // Firestore API: Get all Makes
+  // Firestore API: Get all Makes (with fallback)
   app.get("/api/vehicles/makes", async (req, res) => {
     try {
       const vehiclesCollection = collection(db, "vehicles");
       const snapshot = await getDocs(vehiclesCollection);
       const makes = new Set<string>();
+      
       snapshot.docs.forEach(doc => {
         const data = doc.data();
         if (data.make) makes.add(data.make);
       });
-      res.json(Array.from(makes).sort());
+      
+      const result = Array.from(makes).sort();
+      
+      // If Firestore is empty, use fallback data
+      if (result.length === 0) {
+        console.log("⚠️  Firestore is empty, using fallback car brands");
+        const fallbackBrands = Object.keys(FALLBACK_CAR_DATABASE).sort();
+        return res.json(fallbackBrands);
+      }
+      
+      res.json(result);
     } catch (error: any) {
-      console.error("Failed to fetch makes from Firestore:", error);
-      res.status(500).json({ error: "Failed to fetch makes" });
+      console.error("Failed to fetch makes from Firestore, using fallback:", error);
+      res.json(Object.keys(FALLBACK_CAR_DATABASE).sort());
     }
   });
 
-  // Firestore API: Get Models by Make
+  // Firestore API: Get Models by Make (with fallback)
   app.get("/api/vehicles/models", async (req, res) => {
     try {
       const make = req.query.make as string;
       if (!make) {
         return res.status(400).json({ error: "Make parameter required" });
       }
+      
       const vehiclesCollection = collection(db, "vehicles");
       const q = query(vehiclesCollection, where("make", "==", make));
       const snapshot = await getDocs(q);
       const models = new Set<string>();
+      
       snapshot.docs.forEach(doc => {
         const data = doc.data();
         if (data.model) models.add(data.model);
       });
-      res.json(Array.from(models).sort());
+      
+      const result = Array.from(models).sort();
+      
+      // If Firestore returns no results, use fallback data
+      if (result.length === 0) {
+        console.log(`⚠️  No models found for ${make} in Firestore, using fallback`);
+        const fallbackModels = FALLBACK_CAR_DATABASE[make] || [];
+        return res.json(fallbackModels.sort());
+      }
+      
+      res.json(result);
     } catch (error: any) {
-      console.error("Failed to fetch models from Firestore:", error);
-      res.status(500).json({ error: "Failed to fetch models" });
+      console.error(`Failed to fetch models for ${make}, using fallback:`, error);
+      const fallbackModels = FALLBACK_CAR_DATABASE[req.query.make as string] || [];
+      res.json(fallbackModels.sort());
     }
   });
 
-  // Firestore API: Get Years by Make and Model
+  // Firestore API: Get Years by Make and Model (with fallback)
   app.get("/api/vehicles/years", async (req, res) => {
     try {
       const make = req.query.make as string;
@@ -441,18 +481,31 @@ export async function registerRoutes(
       if (!make || !model) {
         return res.status(400).json({ error: "Make and Model parameters required" });
       }
+      
       const vehiclesCollection = collection(db, "vehicles");
       const q = query(vehiclesCollection, where("make", "==", make), where("model", "==", model));
       const snapshot = await getDocs(q);
       const years = new Set<number>();
+      
       snapshot.docs.forEach(doc => {
         const data = doc.data();
         if (data.year) years.add(data.year);
       });
-      res.json(Array.from(years).sort((a, b) => b - a));
+      
+      const result = Array.from(years).sort((a, b) => b - a);
+      
+      // If Firestore returns no results, use fallback years (2000-2025)
+      if (result.length === 0) {
+        console.log(`⚠️  No years found for ${make} ${model}, returning fallback years (2000-2025)`);
+        const fallbackYears = Array.from({ length: 26 }, (_, i) => 2025 - i);
+        return res.json(fallbackYears);
+      }
+      
+      res.json(result);
     } catch (error: any) {
-      console.error("Failed to fetch years from Firestore:", error);
-      res.status(500).json({ error: "Failed to fetch years" });
+      console.error(`Failed to fetch years for ${req.query.make} ${req.query.model}, using fallback:`, error);
+      const fallbackYears = Array.from({ length: 26 }, (_, i) => 2025 - i);
+      res.json(fallbackYears);
     }
   });
 
