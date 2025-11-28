@@ -13,6 +13,24 @@ import { Badge } from "@/components/ui/badge";
 import { useVehicle } from "@/context/VehicleContext";
 import type { Vehicle } from "@shared/schema";
 
+// Fallback data
+const FALLBACK_MAKES = ["Toyota", "BMW", "Ford", "Mercedes-Benz", "Peugeot", "Renault", "Volkswagen", "Honda", "Chevrolet", "Hyundai", "Kia", "Nissan"];
+const FALLBACK_MODELS: Record<string, string[]> = {
+  "Toyota": ["Corolla", "Camry", "Hilux", "Yaris", "Land Cruiser"],
+  "BMW": ["1 Series", "3 Series", "5 Series", "X1", "X3"],
+  "Ford": ["Fiesta", "Focus", "Fusion", "Mustang", "F-150"],
+  "Mercedes-Benz": ["A-Class", "C-Class", "E-Class", "S-Class", "CLA"],
+  "Peugeot": ["206", "207", "208", "301", "307"],
+  "Renault": ["Clio", "Megane", "Symbol", "Kangoo", "Logan"],
+  "Volkswagen": ["Golf", "Polo", "Passat", "Tiguan", "Caddy"],
+  "Honda": ["Civic", "Accord", "CR-V", "City"],
+  "Chevrolet": ["Spark", "Sail", "Cruze", "Captiva", "Malibu"],
+  "Hyundai": ["Accent", "Elantra", "Sonata", "Tucson", "Santa Fe"],
+  "Kia": ["Picanto", "Rio", "Cerato", "Sportage", "Sorento"],
+  "Nissan": ["Sunny", "Sentra", "Micra", "Juke", "Qashqai"],
+};
+const FALLBACK_YEARS = Array.from({ length: 26 }, (_, i) => 2025 - i);
+
 interface VehicleSelectorProps {
   onVehicleSelect?: (vehicle: Vehicle | null) => void;
   compact?: boolean;
@@ -23,53 +41,111 @@ export function VehicleSelector({ onVehicleSelect, compact = false }: VehicleSel
   const [selectedMake, setSelectedMake] = useState<string>("");
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedYear, setSelectedYear] = useState<string>("");
+  const [makes, setMakes] = useState<string[]>([]);
+  const [models, setModels] = useState<string[]>([]);
+  const [years, setYears] = useState<number[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [usingFallback, setUsingFallback] = useState(false);
 
-  // Fetch Makes from Firestore (with fallback)
-  const { data: makes = [], isLoading: makesLoading, error: makesError } = useQuery<string[]>({
-    queryKey: ["/api/vehicles/makes"],
-  });
-
-  // Fetch Models for selected Make (with fallback)
-  const { data: models = [], isLoading: modelsLoading, error: modelsError } = useQuery<string[]>({
-    queryKey: ["/api/vehicles/models", selectedMake],
-    enabled: !!selectedMake,
-  });
-
-  // Fetch Years for selected Make and Model (with fallback)
-  const { data: years = [], isLoading: yearsLoading, error: yearsError } = useQuery<number[]>({
-    queryKey: ["/api/vehicles/years", selectedMake, selectedModel],
-    enabled: !!selectedMake && !!selectedModel,
-  });
-
-  // Log API responses for debugging
+  // Load Makes with timeout fallback
   useEffect(() => {
-    if (makes.length > 0) {
-      console.log("✓ Makes loaded:", makes);
-    }
-    if (makesError) {
-      console.error("✗ Error loading makes:", makesError);
-    }
-  }, [makes, makesError]);
+    console.log("🔄 Loading makes...");
+    setIsLoading(true);
+    
+    const timeoutId = setTimeout(() => {
+      console.warn("⏱️  API timeout - using fallback makes");
+      setMakes(FALLBACK_MAKES);
+      setUsingFallback(true);
+      setIsLoading(false);
+    }, 2000);
 
+    fetch("/api/vehicles/makes")
+      .then(res => res.json())
+      .then(data => {
+        clearTimeout(timeoutId);
+        if (Array.isArray(data) && data.length > 0) {
+          console.log("✓ Makes loaded from API:", data);
+          setMakes(data);
+          setUsingFallback(false);
+        } else {
+          console.log("✓ API returned empty, using fallback");
+          setMakes(FALLBACK_MAKES);
+          setUsingFallback(true);
+        }
+        setIsLoading(false);
+      })
+      .catch(err => {
+        clearTimeout(timeoutId);
+        console.error("✗ Error loading makes, using fallback:", err);
+        setMakes(FALLBACK_MAKES);
+        setUsingFallback(true);
+        setIsLoading(false);
+      });
+  }, []);
+
+  // Load Models when Make changes
   useEffect(() => {
-    if (models.length > 0) {
-      console.log(`✓ Models loaded for ${selectedMake}:`, models);
+    if (!selectedMake) {
+      setModels([]);
+      return;
     }
-    if (modelsError) {
-      console.error(`✗ Error loading models for ${selectedMake}:`, modelsError);
-    }
-  }, [models, modelsError, selectedMake]);
+    
+    console.log(`🔄 Loading models for ${selectedMake}...`);
+    const timeoutId = setTimeout(() => {
+      console.warn(`⏱️  Models API timeout for ${selectedMake} - using fallback`);
+      setModels(FALLBACK_MODELS[selectedMake] || []);
+    }, 2000);
 
+    fetch(`/api/vehicles/models?make=${encodeURIComponent(selectedMake)}`)
+      .then(res => res.json())
+      .then(data => {
+        clearTimeout(timeoutId);
+        if (Array.isArray(data) && data.length > 0) {
+          console.log(`✓ Models loaded for ${selectedMake}:`, data);
+          setModels(data);
+        } else {
+          console.log(`✓ API returned empty for ${selectedMake}, using fallback`);
+          setModels(FALLBACK_MODELS[selectedMake] || []);
+        }
+      })
+      .catch(err => {
+        clearTimeout(timeoutId);
+        console.error(`✗ Error loading models for ${selectedMake}, using fallback:`, err);
+        setModels(FALLBACK_MODELS[selectedMake] || []);
+      });
+  }, [selectedMake]);
+
+  // Load Years when Make and Model change
   useEffect(() => {
-    if (years.length > 0) {
-      console.log(`✓ Years loaded for ${selectedMake} ${selectedModel}:`, years);
+    if (!selectedMake || !selectedModel) {
+      setYears([]);
+      return;
     }
-    if (yearsError) {
-      console.error(`✗ Error loading years for ${selectedMake} ${selectedModel}:`, yearsError);
-    }
-  }, [years, yearsError, selectedMake, selectedModel]);
+    
+    console.log(`🔄 Loading years for ${selectedMake} ${selectedModel}...`);
+    const timeoutId = setTimeout(() => {
+      console.warn(`⏱️  Years API timeout - using fallback`);
+      setYears(FALLBACK_YEARS);
+    }, 2000);
 
-  const isLoading = makesLoading || modelsLoading || yearsLoading;
+    fetch(`/api/vehicles/years?make=${encodeURIComponent(selectedMake)}&model=${encodeURIComponent(selectedModel)}`)
+      .then(res => res.json())
+      .then(data => {
+        clearTimeout(timeoutId);
+        if (Array.isArray(data) && data.length > 0) {
+          console.log(`✓ Years loaded for ${selectedMake} ${selectedModel}:`, data);
+          setYears(data);
+        } else {
+          console.log(`✓ API returned empty for years, using fallback`);
+          setYears(FALLBACK_YEARS);
+        }
+      })
+      .catch(err => {
+        clearTimeout(timeoutId);
+        console.error(`✗ Error loading years, using fallback:`, err);
+        setYears(FALLBACK_YEARS);
+      });
+  }, [selectedMake, selectedModel]);
 
   const matchedVehicle: Vehicle | null = selectedMake && selectedModel && selectedYear
     ? {
@@ -96,6 +172,12 @@ export function VehicleSelector({ onVehicleSelect, compact = false }: VehicleSel
       onVehicleSelect?.(matchedVehicle);
     }
   }, [matchedVehicle, setSelectedVehicle, onVehicleSelect]);
+
+  // Debug: Log when component mounts
+  useEffect(() => {
+    console.log("🚗 VehicleSelector component mounted - " + (usingFallback ? "Using FALLBACK data" : "Using API data"));
+    console.log("Current makes:", makes);
+  }, []);
 
   const handleMakeChange = (value: string) => {
     setSelectedMake(value);
